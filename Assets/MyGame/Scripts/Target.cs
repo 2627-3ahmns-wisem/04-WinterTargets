@@ -24,7 +24,15 @@ public class Target : MonoBehaviour
         gameManager = GameObject.Find("GameManager").GetComponent<GameManager>();
         direction = Random.insideUnitCircle.normalized;
 
-        Destroy(gameObject, lifeTime);
+        //P06 fix: Invoke instead of Destroy(gameObject, lifeTime),
+        //because a delayed Destroy can not be cancelled when the target is hit
+        Invoke("Disappear", lifeTime);
+    }
+
+    //P06 fix: target was not hit in time -> remove it
+    private void Disappear()
+    {
+        Destroy(gameObject);
     }
 
     private void Update()
@@ -55,6 +63,9 @@ public class Target : MonoBehaviour
     {
         if (alreadyHit || !gameManager.IsRunning) return;
         alreadyHit = true;
+
+        //P06 fix: stop the lifetime timer, so the hit animation is not cut off
+        CancelInvoke("Disappear");
 
         gameManager.AddScore(points);
 
