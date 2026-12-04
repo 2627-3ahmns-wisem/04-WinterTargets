@@ -29,6 +29,11 @@ public class GameManager : MonoBehaviour
     public Text powerUpText;
     private bool powerUpActive = false;
     private float powerUpTimeLeft = 0f;
+    public int comboBonus = 5;
+    public int comboMinHits = 3;
+    public Text comboText;
+    private int comboCount = 0;
+    private bool hitThisFrame = false;  
 
 
     public bool IsFrozen
@@ -93,6 +98,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        if (isRunning && Input.GetMouseButtonDown(0) && !hitThisFrame)
+        {
+            if (comboCount > 0)
+            {
+                Debug.Log("Miss! Combo reset (was " + comboCount + ")");
+            }
+            ResetCombo();
+        }
+
+        hitThisFrame = false;
+    }
+
     public void StartRound()
     {
         foreach (Transform child in parentOfTargets.transform)
@@ -101,6 +120,7 @@ public class GameManager : MonoBehaviour
         }
 
         StopPowerUp();
+        ResetCombo();
 
         score = 0;
         timeLeft = roundDuration;
@@ -119,6 +139,7 @@ public class GameManager : MonoBehaviour
         isRunning = false;
         CancelInvoke("Spawn");
         StopPowerUp();
+        ResetCombo();
         foreach (Transform child in parentOfTargets.transform)
         {
             Destroy(child.gameObject);
@@ -200,10 +221,59 @@ public class GameManager : MonoBehaviour
         scoreText.text = score.ToString();
     }
 
+    public void RegisterHit(int points)
+    {
+        if (!isRunning) return;
+
+        hitThisFrame = true;
+
+        if (points < 0)
+        {
+            ResetCombo();
+            AddScore(points);
+            return;
+        }
+
+        comboCount++;
+
+        int bonus = 0;
+        if (comboCount >= comboMinHits)
+        {
+            bonus = comboBonus;
+        }
+
+        AddScore(points + bonus);
+        UpdateComboText(bonus);
+    }
+
+    private void ResetCombo()
+    {
+        comboCount = 0;
+        UpdateComboText(0);
+    }
+
+    private void UpdateComboText(int bonus)
+    {
+        if (comboText == null) return;
+
+        if (comboCount < 2)
+        {
+            comboText.gameObject.SetActive(false);
+            return;
+        }
+
+        comboText.text = "Combo x" + comboCount;
+        if (bonus > 0)
+        {
+            comboText.text += "  +" + bonus + " Bonus!";
+        }
+        comboText.gameObject.SetActive(true);
+    }
 
     public void ActivatePowerUp()
     {
         if (!isRunning) return;
+        hitThisFrame = true;
 
         powerUpActive = true;
         powerUpTimeLeft = powerUpDuration;

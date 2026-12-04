@@ -65,7 +65,7 @@ public class Target : MonoBehaviour
         }
         else
         {
-            gameManager.AddScore(points);
+            gameManager.RegisterHit(points);
         }
 
         
