@@ -1,6 +1,12 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+public enum PowerUpType
+{
+    DoublePoints,  
+    Freeze
+}
+
 public class GameManager : MonoBehaviour
 {
     public GameObject schneemannTarget;
@@ -16,6 +22,24 @@ public class GameManager : MonoBehaviour
     private int score = 0;
     private float timeLeft;
     private bool isRunning = false;
+    public GameObject powerUpTarget;
+    public int powerUpChance = 5; 
+    public PowerUpType powerUpType = PowerUpType.DoublePoints;
+    public float powerUpDuration = 5f; 
+    public Text powerUpText;
+    private bool powerUpActive = false;
+    private float powerUpTimeLeft = 0f;
+
+
+    public bool IsFrozen
+    {
+        get { return powerUpActive && powerUpType == PowerUpType.Freeze; }
+    }
+
+    public float PowerUpTimeLeft
+    {
+        get { return powerUpTimeLeft; }
+    }
 
     public bool IsRunning
     {
@@ -29,7 +53,6 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
-        //every shoot (clicking left mouse button) produce a shooting sound.
         if (isRunning && Input.GetMouseButtonDown(0))
         {
             gameObject.GetComponent<AudioSource>().Play();
@@ -46,6 +69,20 @@ public class GameManager : MonoBehaviour
             }
 
             UpdateTimeText();
+
+            if (powerUpActive)
+            {
+                powerUpTimeLeft -= Time.deltaTime;
+
+                if (powerUpTimeLeft <= 0f)
+                {
+                    StopPowerUp();
+                }
+                else
+                {
+                    UpdatePowerUpText();
+                }
+            }
         }
         else
         {
@@ -63,6 +100,8 @@ public class GameManager : MonoBehaviour
             Destroy(child.gameObject);
         }
 
+        StopPowerUp();
+
         score = 0;
         timeLeft = roundDuration;
         isRunning = true;
@@ -79,6 +118,7 @@ public class GameManager : MonoBehaviour
     {
         isRunning = false;
         CancelInvoke("Spawn");
+        StopPowerUp();
         foreach (Transform child in parentOfTargets.transform)
         {
             Destroy(child.gameObject);
@@ -117,6 +157,11 @@ public class GameManager : MonoBehaviour
 
     private GameObject ChooseTargetType()
     {
+        if (powerUpTarget != null && !powerUpActive && Random.Range(0, 100) < powerUpChance)
+        {
+            return powerUpTarget;
+        }
+
         int randomNumber = Random.Range(0, 100);
 
         if (randomNumber < 60)
@@ -146,7 +191,48 @@ public class GameManager : MonoBehaviour
     {
         if (!isRunning) return;
 
+        if (powerUpActive && powerUpType == PowerUpType.DoublePoints)
+        {
+            points *= 2;
+        }
+
         score += points;
         scoreText.text = score.ToString();
+    }
+
+
+    public void ActivatePowerUp()
+    {
+        if (!isRunning) return;
+
+        powerUpActive = true;
+        powerUpTimeLeft = powerUpDuration;
+        UpdatePowerUpText();
+        Debug.Log("Power-up started: " + powerUpType + " for " + powerUpDuration + " s");
+    }
+
+    private void StopPowerUp()
+    {
+        if (powerUpActive)
+        {
+            Debug.Log("Power-up ended: " + powerUpType);
+        }
+
+        powerUpActive = false;
+        powerUpTimeLeft = 0f;
+
+        if (powerUpText != null)
+        {
+            powerUpText.gameObject.SetActive(false);
+        }
+    }
+
+    private void UpdatePowerUpText()
+    {
+        if (powerUpText == null) return;
+
+        string effect = powerUpType == PowerUpType.DoublePoints ? "Doppelte Punkte" : "Freeze";
+        powerUpText.text = effect + ": " + Mathf.CeilToInt(powerUpTimeLeft) + " s";
+        powerUpText.gameObject.SetActive(true);
     }
 }

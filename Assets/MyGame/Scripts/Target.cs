@@ -9,27 +9,21 @@ public class Target : MonoBehaviour
     public float lifeTime = 2f;
     public float maxX = 365f;
     public float maxY = 202f;
-
-    //P05: hit feedback
     public AudioClip hitSound;              
     public float hitAnimationTime = 0.25f;  
-    public float hitScaleFactor = 1.6f; 
+    public float hitScaleFactor = 1.6f;
+    public bool isPowerUp = false;
 
     private Vector2 direction;
     private bool alreadyHit = false;
 
     private void Start()
     {
-        //create a reference to the GameManager script
         gameManager = GameObject.Find("GameManager").GetComponent<GameManager>();
         direction = Random.insideUnitCircle.normalized;
-
-        //P06 fix: Invoke instead of Destroy(gameObject, lifeTime),
-        //because a delayed Destroy can not be cancelled when the target is hit
         Invoke("Disappear", lifeTime);
     }
 
-    //P06 fix: target was not hit in time -> remove it
     private void Disappear()
     {
         Destroy(gameObject);
@@ -37,8 +31,8 @@ public class Target : MonoBehaviour
 
     private void Update()
     {
-        //P05: a hit target does not move anymore
         if (alreadyHit) return;
+        if (gameManager.IsFrozen) return;
 
         Vector2 position = transform.localPosition;
         position += direction * speed * Time.deltaTime;
@@ -55,7 +49,6 @@ public class Target : MonoBehaviour
             position.y = Mathf.Clamp(position.y, -maxY, maxY);
         }
 
-        //localPosition, because the target is a child of ParentTargets
         transform.localPosition = new Vector3(position.x, position.y, transform.localPosition.z);
     }
 
@@ -64,10 +57,16 @@ public class Target : MonoBehaviour
         if (alreadyHit || !gameManager.IsRunning) return;
         alreadyHit = true;
 
-        //P06 fix: stop the lifetime timer, so the hit animation is not cut off
         CancelInvoke("Disappear");
 
-        gameManager.AddScore(points);
+        if (isPowerUp)
+        {
+            gameManager.ActivatePowerUp();
+        }
+        else
+        {
+            gameManager.AddScore(points);
+        }
 
         
         gameManager.PlayHitSound(hitSound);
